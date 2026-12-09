@@ -5,6 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Monitoring Deviasi Menu Catering</title>
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <style id="print-styles">
+    .print-only { display: none; }
+
+    @page {
+      size: A4 landscape;
+      margin: 12mm;
+    }
+
+    @media print {
+      html, body {
+        background: #fff !important;
+        min-height: auto !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      #app { width: 100% !important; }
+      #app > div {
+        max-width: none !important;
+        padding: 0 !important;
+      }
+
+      .no-print, button, input[type="file"] {
+        display: none !important;
+      }
+
+      .print-only { display: block !important; }
+      .shadow, .shadow-lg, .shadow-md { box-shadow: none !important; }
+      .rounded-xl, .rounded-lg { border-radius: 0 !important; }
+      .overflow-x-auto, .overflow-hidden { overflow: visible !important; }
+
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 9pt !important;
+      }
+
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+
+      th, td {
+        border: 1px solid #cbd5e1 !important;
+        padding: 6px !important;
+        color: #111827 !important;
+      }
+
+      th { background: #f3f4f6 !important; }
+      .bg-white { background: #fff !important; }
+      .mb-6 { margin-bottom: 10px !important; }
+      h1 { font-size: 20pt !important; }
+      .grid { break-inside: avoid; }
+    }
+  </style>
 </head>
 <body class="bg-gradient-to-br from-orange-50 to-amber-50 min-h-screen">
   <div id="app">
@@ -214,13 +268,14 @@
 
     function getFilteredRecords() {
       var filtered = state.menuRecords.slice();
-      var now = new Date();
-      var daysAgo = state.dateRange === '7hari' ? 7 : state.dateRange === '30hari' ? 30 : 365;
-      var cutoffDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
-      
-      filtered = filtered.filter(function(r) {
-        return new Date(r.tanggal) >= cutoffDate;
-      });
+      if (state.dateRange !== 'semua') {
+        var now = new Date();
+        var daysAgo = state.dateRange === '7hari' ? 7 : 30;
+        var cutoffDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+        filtered = filtered.filter(function(r) {
+          return new Date(r.tanggal) >= cutoffDate;
+        });
+      }
       
       if (state.filter === 'menuUtama') {
         filtered = filtered.filter(function(r) {
@@ -240,12 +295,15 @@
     }
 
     function calculateStats() {
-      var now = new Date();
-      var daysAgo = state.dateRange === '7hari' ? 7 : state.dateRange === '30hari' ? 30 : 365;
-      var cutoffDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
-      var filtered = state.menuRecords.filter(function(r) {
-        return new Date(r.tanggal) >= cutoffDate;
-      });
+      var filtered = state.menuRecords.slice();
+      if (state.dateRange !== 'semua') {
+        var now = new Date();
+        var daysAgo = state.dateRange === '7hari' ? 7 : 30;
+        var cutoffDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+        filtered = filtered.filter(function(r) {
+          return new Date(r.tanggal) >= cutoffDate;
+        });
+      }
       
       var total = filtered.length;
       var deviasiMenuUtama = 0;
@@ -321,8 +379,10 @@
       html += '<div class="bg-white rounded-xl shadow-lg p-6 mb-6">';
       html += '<div class="flex items-center justify-between mb-4 flex-wrap gap-4">';
       html += '<div><h1 class="text-3xl font-bold text-gray-800">📅 Monitoring Deviasi Menu Catering</h1>';
+      html += '<p class="print-only text-sm text-gray-600 mt-1">Dicetak: ' + new Date().toLocaleString('id-ID') + ' | Filter: ' + (state.filter === 'semua' ? 'Semua Deviasi' : state.filter === 'menuUtama' ? 'Menu Utama' : state.filter === 'menuPendamping' ? 'Menu Pendamping' : 'Sayuran') + ' | Periode: ' + (state.dateRange === '7hari' ? '7 Hari Terakhir' : state.dateRange === '30hari' ? '30 Hari Terakhir' : 'Semua Data') + '</p>';
       html += '<p class="text-gray-600 mt-1">Catat deviasi menu utama, menu pendamping, dan sayuran • Database: IndexedDB</p></div>';
       html += '<div class="flex gap-2">';
+      html += '<button onclick="window.print()" class="no-print bg-slate-700 hover:bg-slate-800 text-white px-4 py-3 rounded-lg transition shadow-md" title="Cetak laporan">🖨️ Cetak</button>';
       html += '<button onclick="exportData()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg transition shadow-md">📥</button>';
       html += '<label class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-lg cursor-pointer transition shadow-md">📤<input type="file" accept=".json" onchange="importData(event)" class="hidden" /></label>';
       html += '<button onclick="toggleForm()" class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg transition shadow-md">➕ Catat Deviasi</button>';
@@ -349,10 +409,10 @@
       }
 
       if (state.showForm) {
-        html += renderForm();
+        html += '<div class="no-print">' + renderForm() + '</div>';
       }
 
-      html += '<div class="bg-white rounded-xl shadow-lg p-4 mb-6"><div class="flex flex-wrap gap-4 items-center">';
+      html += '<div class="no-print bg-white rounded-xl shadow-lg p-4 mb-6"><div class="flex flex-wrap gap-4 items-center">';
       html += '<div><label class="text-sm font-semibold text-gray-700 mr-2">Filter Jenis:</label>';
       html += '<select onchange="changeFilter(this.value)" class="p-2 border border-gray-300 rounded-lg">';
       html += '<option value="semua"' + (state.filter === 'semua' ? ' selected' : '') + '>Semua Deviasi</option>';
@@ -476,7 +536,7 @@
       html += '<th class="p-3 text-left">Tanggal</th><th class="p-3 text-left">Waktu Makan</th>';
       html += '<th class="p-3 text-center">Porsi</th><th class="p-3 text-left">Jenis Deviasi</th>';
       html += '<th class="p-3 text-left">Detail Menu</th><th class="p-3 text-left">Kategori</th>';
-      html += '<th class="p-3 text-left">Alasan</th><th class="p-3 text-center">Aksi</th></tr></thead><tbody>';
+      html += '<th class="p-3 text-left">Alasan</th><th class="no-print p-3 text-center">Aksi</th></tr></thead><tbody>';
       
       if (filteredRecords.length === 0) {
         html += '<tr><td colspan="8" class="p-8 text-center text-gray-500">';
@@ -501,7 +561,7 @@
           html += '</td>';
           html += '<td class="p-3 capitalize text-sm">' + rec.kategoriDeviasi + '</td>';
           html += '<td class="p-3 text-sm">' + rec.alasanDeviasi + '</td>';
-          html += '<td class="p-3 text-center"><button onclick="handleDelete(' + rec.id + ')" class="text-red-600 hover:text-red-800 font-semibold text-sm">Hapus</button></td>';
+          html += '<td class="no-print p-3 text-center"><button onclick="handleDelete(' + rec.id + ')" class="text-red-600 hover:text-red-800 font-semibold text-sm">Hapus</button></td>';
           html += '</tr>';
         }
       }
